@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f4858">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="每日情报">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>每日情报</title>
+<style>
+:root{
+  --bg:#f6f4ef; --card:#fffdf9; --ink:#221f1c; --mute:#756d62; --line:#e4ded2;
+  --red:#b8382c; --red-bg:rgba(184,56,44,.08);
+  --yellow:#b27610; --yellow-bg:rgba(178,118,16,.09);
+  --gray:#7a7469; --accent:#2f4858; --chip:#efe9dc;
+  --shadow:0 2px 10px rgba(34,31,28,.05);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#161513; --card:#211f1d; --ink:#ece6da; --mute:#9b9386; --line:#35312c;
+    --red:#e3685d; --red-bg:rgba(227,104,93,.14);
+    --yellow:#e0ab48; --yellow-bg:rgba(224,171,72,.14);
+    --gray:#9b9386; --accent:#7ca3b8; --chip:#2d2a26;
+    --shadow:0 2px 12px rgba(0,0,0,.35);
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font:15px/1.62 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  padding-bottom:calc(72px + env(safe-area-inset-bottom));
+}
+.topbar{
+  position:sticky; top:0; z-index:20;
+  background:var(--bg); border-bottom:1px solid var(--line);
+  padding:12px 14px 10px;
+}
+.topbar-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{margin:0;font-size:19px;letter-spacing:.02em;font-weight:700}
+.btn-sm{
+  border:1px solid var(--line); background:var(--card); color:var(--ink);
+  border-radius:999px; padding:5px 11px; font:inherit; font-size:12.5px; cursor:pointer;
+}
+.btn-sm:active{opacity:.7}
+.meta{margin-top:4px;font-size:12px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 10px}
+.wrap{max-width:760px;margin:0 auto;padding:12px 12px 24px}
+
+/* Lock Screen */
+.lock-box{
+  max-width:360px; margin:16vh auto 0; background:var(--card);
+  border:1px solid var(--line); border-radius:16px; padding:24px 20px;
+  box-shadow:var(--shadow); text-align:center;
+}
+.lock-box h2{margin:0 0 6px;font-size:18px}
+.lock-box p{margin:0 0 16px;font-size:13px;color:var(--mute)}
+.lock-input{
+  width:100%; padding:12px 14px; border:1px solid var(--line); border-radius:10px;
+  background:var(--bg); color:var(--ink); font:inherit; font-size:16px; text-align:center;
+  margin-bottom:12px;
+}
+.lock-btn{
+  width:100%; padding:12px; border:none; border-radius:10px;
+  background:var(--accent); color:#fff; font:inherit; font-size:15px; font-weight:600; cursor:pointer;
+}
+.lock-err{margin-top:10px;font-size:13px;color:var(--red);min-height:18px}
+
+/* Stats & Filters */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.stat{
+  background:var(--card); border:1px solid var(--line); border-radius:12px;
+  padding:8px 10px; text-align:center; cursor:pointer; box-shadow:var(--shadow);
+}
+.stat.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.stat b{display:block;font-size:21px;line-height:1.2}
+.stat span{font-size:12px;color:var(--mute)}
+.stat.red b{color:var(--red)} .stat.yellow b{color:var(--yellow)} .stat.gray b{color:var(--gray)}
+
+.banner{
+  margin-bottom:10px; padding:8px 12px; border-radius:10px;
+  font-size:12.5px; border:1px dashed var(--yellow); color:var(--yellow); background:var(--yellow-bg);
+}
+
+/* Cards */
+.item{
+  background:var(--card); border:1px solid var(--line); border-left:4px solid var(--gray);
+  border-radius:12px; padding:12px 13px; margin-bottom:10px; box-shadow:var(--shadow);
+}
+.item.red{border-left-color:var(--red)}
+.item.yellow{border-left-color:var(--yellow)}
+.item h3{margin:0 0 6px;font-size:15.5px;line-height:1.42}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:7px;font-size:11.5px}
+.chip{background:var(--chip);color:var(--mute);border-radius:6px;padding:1px 7px}
+.chip.lv-red{background:var(--red-bg);color:var(--red);font-weight:600}
+.chip.lv-yellow{background:var(--yellow-bg);color:var(--yellow);font-weight:600}
+.sum{margin:0 0 6px;font-size:14px;color:var(--ink)}
+.kv{font-size:12.8px;margin:3px 0;color:var(--ink)}
+.kv span{color:var(--mute)}
+.src a{color:var(--accent);text-decoration:none;border-bottom:1px solid var(--line);word-break:break-all}
+.empty{text-align:center;color:var(--mute);padding:36px 0;font-size:14px}
+
+/* Bottom Mobile Nav */
+.bottom-nav{
+  position:fixed; left:0; right:0; bottom:0; z-index:30;
+  background:var(--card); border-top:1px solid var(--line);
+  display:grid; grid-template-columns:repeat(4,1fr);
+  padding:6px 6px calc(6px + env(safe-area-inset-bottom));
+}
+.nav-btn{
+  border:none; background:transparent; color:var(--mute);
+  font:inherit; font-size:12.5px; padding:6px 4px; border-radius:10px; cursor:pointer;
+  display:flex; flex-direction:column; align-items:center; gap:2px;
+}
+.nav-btn.active{color:var(--accent);font-weight:700;background:var(--chip)}
+.nav-ico{font-size:16px;line-height:1}
+footer{margin-top:16px;font-size:11.5px;color:var(--mute);text-align:center;padding:8px 4px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<!-- Lock Screen -->
+<div id="lockView" class="wrap" hidden>
+  <div class="lock-box">
+    <h2>🔒 每日情报</h2>
+    <p>数据经 AES-256-GCM 端到端加密<br>输入访问口令在本机解密（自动记住）</p>
+    <input id="passInput" class="lock-input" type="password" placeholder="输入口令" autocomplete="current-password">
+    <button id="unlockBtn" class="lock-btn">解锁查看</button>
+    <div id="lockErr" class="lock-err"></div>
+  </div>
+</div>
+
+<!-- Main App View -->
+<div id="appView" hidden>
+  <header class="topbar">
+    <div class="topbar-row">
+      <h1>每日情报</h1>
+      <div style="display:flex;gap:6px">
+        <button id="refreshBtn" class="btn-sm">↻ 刷新</button>
+        <button id="logoutBtn" class="btn-sm">锁屏</button>
+      </div>
+    </div>
+    <div id="meta" class="meta"></div>
+  </header>
+
+  <main class="wrap">
+    <div id="staleBanner" class="banner" hidden></div>
+    <div id="stats" class="stats"></div>
+    <div id="list"></div>
+    <footer>情报不是交易信号，不构成投资建议；所有链接均为原文出处。</footer>
+  </main>
+
+  <nav class="bottom-nav" id="bottomNav">
+    <button class="nav-btn active" data-scope="all"><span class="nav-ico">📋</span><span>全部</span></button>
+    <button class="nav-btn" data-scope="life"><span class="nav-ico">🌤️</span><span>生活</span></button>
+    <button class="nav-btn" data-scope="project"><span class="nav-ico">📌</span><span>项目</span></button>
+    <button class="nav-btn" data-scope="world"><span class="nav-ico">🌍</span><span>世界</span></button>
+  </nav>
+</div>
+
+<script>
+(function(){
+  const STORAGE_KEY = 'daily_intel_passphrase_v1';
+  const SCOPE_MAP = {'项目':'project','project':'project','世界':'world','world':'world','生活':'life','life':'life'};
+  const LEVEL_MAP = {'红':'red','红·需行动':'red','red':'red','黄':'yellow','黄·知悉':'yellow','yellow':'yellow','灰':'gray','灰·背景':'gray','gray':'gray'};
+  const LV_TEXT = {red:'红·需行动', yellow:'黄·知悉', gray:'灰·背景'};
+  const SCOPE_TEXT = {project:'项目', life:'生活', world:'世界'};
+
+  let DATA = null;
+  let currentScope = 'all';
+  let currentLevel = 'all';
+
+  const lockView = document.getElementById('lockView');
+  const appView = document.getElementById('appView');
+  const passInput = document.getElementById('passInput');
+  const lockErr = document.getElementById('lockErr');
+
+  function b64ToBytes(b64){
+    const bin = atob(b64);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return arr;
+  }
+
+  async function decryptPayload(encObj, passphrase){
+    const enc = new TextEncoder();
+    const keyMat = await crypto.subtle.importKey('raw', enc.encode(passphrase), 'PBKDF2', false, ['deriveKey']);
+    const aesKey = await crypto.subtle.deriveKey(
+      {name:'PBKDF2', salt: b64ToBytes(encObj.salt), iterations: encObj.iter || 200000, hash:'SHA-256'},
+      keyMat,
+      {name:'AES-GCM', length: 256},
+      false,
+      ['decrypt']
+    );
+    const plainBuf = await crypto.subtle.decrypt(
+      {name:'AES-GCM', iv: b64ToBytes(encObj.iv)},
+      aesKey,
+      b64ToBytes(encObj.ct)
+    );
+    return JSON.parse(new TextDecoder().decode(plainBuf));
+  }
+
+  function safeHttps(u){
+    const s = String(u || '').trim();
+    return /^https:\/\/[^\s<>'"]+$/i.test(s) ? s : null;
+  }
+
+  function el(tag, cls, txt){
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt != null) e.textContent = txt;
+    return e;
+  }
+
+  function normalizeItems(rawItems){
+    return (rawItems || [])
+      .filter(i => i && String(i.reviewed || '').trim() !== '删除')
+      .map(i => ({
+        ...i,
+        _scope: SCOPE_MAP[i.scope] || 'project',
+        _level: LEVEL_MAP[i.level] || 'gray',
+      }));
+  }
+
+  function render(){
+    if (!DATA) return;
+    const items = normalizeItems(DATA.items);
+    const today = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+    document.title = `每日情报 ${DATA.date || ''}`;
+    document.getElementById('meta').textContent =
+      `日期 ${DATA.date || '—'} · 更新 ${DATA.updated_at || '—'} · ${DATA.pages || ''}页 · 0-Token`;
+
+    const staleEl = document.getElementById('staleBanner');
+    if (DATA.date && DATA.date !== today) {
+      staleEl.textContent = `提示：当前展示的是 ${DATA.date} 的情报（今日 ${today} 尚未刷新，可点右上角刷新）`;
+      staleEl.hidden = false;
+    } else {
+      staleEl.hidden = true;
+    }
+
+    const statsEl = document.getElementById('stats');
+    statsEl.textContent = '';
+    [['red','红·需行动'],['yellow','黄·知悉'],['gray','灰·背景']].forEach(([lv, label]) => {
+      const cnt = items.filter(x => x._level === lv && (currentScope === 'all' || x._scope === currentScope)).length;
+      const box = el('div', `stat ${lv}` + (currentLevel === lv ? ' active' : ''));
+      box.appendChild(el('b', null, String(cnt)));
+      box.appendChild(el('span', null, label));
+      box.onclick = () => { currentLevel = (currentLevel === lv ? 'all' : lv); render(); };
+      statsEl.appendChild(box);
+    });
+
+    const listEl = document.getElementById('list');
+    listEl.textContent = '';
+    const order = {red:0, yellow:1, gray:2};
+    const shown = items
+      .filter(x => (currentScope === 'all' || x._scope === currentScope) && (currentLevel === 'all' || x._level === currentLevel))
+      .sort((a, b) => (order[a._level] ?? 9) - (order[b._level] ?? 9));
+
+    if (!shown.length) {
+      listEl.appendChild(el('div', 'empty', '当前筛选条件下暂无条目。'));
+      return;
+    }
+
+    shown.forEach(it => {
+      const card = el('article', `item ${it._level}`);
+      card.appendChild(el('h3', null, it.title || ''));
+      const chips = el('div', 'chips');
+      chips.appendChild(el('span', `chip lv-${it._level}`, LV_TEXT[it._level]));
+      chips.appendChild(el('span', 'chip', SCOPE_TEXT[it._scope] || it.scope));
+      if (it.verify) chips.appendChild(el('span', 'chip', it.verify));
+      (it.depts || []).forEach(d => chips.appendChild(el('span', 'chip', `→ ${d}`)));
+      card.appendChild(chips);
+
+      card.appendChild(el('p', 'sum', it.summary || ''));
+      if (it.impact) {
+        const kv = el('div', 'kv');
+        kv.appendChild(el('span', null, '影响：'));
+        kv.appendChild(document.createTextNode(it.impact));
+        card.appendChild(kv);
+      }
+      if (it.action) {
+        const kv = el('div', 'kv');
+        kv.appendChild(el('span', null, '建议：'));
+        kv.appendChild(document.createTextNode(it.action));
+        card.appendChild(kv);
+      }
+      if ((it.sources || []).length) {
+        const kv = el('div', 'kv src');
+        kv.appendChild(el('span', null, '来源：'));
+        it.sources.forEach((s, idx) => {
+          if (idx) kv.appendChild(document.createTextNode(' ｜ '));
+          const u = safeHttps(s.url);
+          const label = (s.name || '原文') + (s.time ? `（${s.time}）` : '');
+          if (u) {
+            const a = el('a', null, label);
+            a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer';
+            kv.appendChild(a);
+          } else {
+            kv.appendChild(document.createTextNode(label));
+          }
+        });
+        card.appendChild(kv);
+      }
+      listEl.appendChild(card);
+    });
+  }
+
+  async function loadAndUnlock(passphrase, silent){
+    lockErr.textContent = silent ? '' : '正在拉取并解密...';
+    try {
+      const res = await fetch(`./data.enc.json?t=${Date.now()}`, {cache:'no-store'});
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const encObj = await res.json();
+      if (encObj.encrypted === false) {
+        DATA = encObj.payload;
+      } else {
+        DATA = await decryptPayload(encObj, passphrase);
+        localStorage.setItem(STORAGE_KEY, passphrase);
+      }
+      lockView.hidden = true;
+      appView.hidden = false;
+      lockErr.textContent = '';
+      render();
+    } catch (e) {
+      appView.hidden = true;
+      lockView.hidden = false;
+      lockErr.textContent = silent ? '' : '口令错误或网络异常，请重试';
+    }
+  }
+
+  document.getElementById('unlockBtn').onclick = () => {
+    const p = passInput.value.trim();
+    if (!p) { lockErr.textContent = '请输入口令'; return; }
+    loadAndUnlock(p, false);
+  };
+  passInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') document.getElementById('unlockBtn').click(); });
+
+  document.getElementById('refreshBtn').onclick = () => {
+    const saved = localStorage.getItem(STORAGE_KEY) || '';
+    loadAndUnlock(saved, false);
+  };
+  document.getElementById('logoutBtn').onclick = () => {
+    localStorage.removeItem(STORAGE_KEY);
+    DATA = null;
+    passInput.value = '';
+    appView.hidden = true;
+    lockView.hidden = false;
+  };
+
+  document.querySelectorAll('#bottomNav .nav-btn').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('#bottomNav .nav-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentScope = btn.dataset.scope;
+      currentLevel = 'all';
+      render();
+      window.scrollTo({top: 0, behavior: 'smooth'});
+    };
+  });
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  const savedPass = localStorage.getItem(STORAGE_KEY);
+  if (savedPass) {
+    loadAndUnlock(savedPass, true);
+  } else {
+    lockView.hidden = false;
+  }
+})();
+</script>
+</body>
+</html>
