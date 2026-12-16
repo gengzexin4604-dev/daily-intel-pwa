@@ -421,6 +421,7 @@ def main() -> int:
         "updated_at": now_str,
         "pages": f"{fetcher.count}/{MAX_PAGES}",
         "items": items,
+        "milestones": cfg.get("milestones", []),
     }
     encrypted = encrypt_json(payload, passphrase)
 

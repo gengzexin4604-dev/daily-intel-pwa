@@ -1,4 +1,4 @@
-const CACHE_NAME = 'daily-intel-pwa-v1';
+const CACHE_NAME = 'daily-intel-pwa-v2';
 const SHELL_ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {

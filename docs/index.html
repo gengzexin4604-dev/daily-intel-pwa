@@ -106,9 +106,23 @@ h1{margin:0;font-size:19px;letter-spacing:.02em;font-weight:700}
 .bottom-nav{
   position:fixed; left:0; right:0; bottom:0; z-index:30;
   background:var(--card); border-top:1px solid var(--line);
-  display:grid; grid-template-columns:repeat(4,1fr);
-  padding:6px 6px calc(6px + env(safe-area-inset-bottom));
+  display:grid; grid-template-columns:repeat(5,1fr);
+  padding:6px 4px calc(6px + env(safe-area-inset-bottom));
 }
+.cd-card{
+  background:var(--card); border:1px solid var(--line); border-left:4px solid var(--accent);
+  border-radius:12px; padding:12px 14px; margin-bottom:10px; box-shadow:var(--shadow);
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+}
+.cd-card.urgent{border-left-color:var(--red); background:var(--red-bg)}
+.cd-card.soon{border-left-color:var(--yellow); background:var(--yellow-bg)}
+.cd-card.past{opacity:.6; border-left-color:var(--gray)}
+.cd-days{min-width:68px; text-align:right; font-weight:700; font-size:17px; color:var(--accent)}
+.cd-card.urgent .cd-days{color:var(--red)}
+.cd-card.soon .cd-days{color:var(--yellow)}
+.cd-card.past .cd-days{color:var(--gray); font-size:13px}
+.cd-title{font-weight:600; font-size:15px; margin-bottom:2px}
+.cd-sub{font-size:12px; color:var(--mute)}
 .nav-btn{
   border:none; background:transparent; color:var(--mute);
   font:inherit; font-size:12.5px; padding:6px 4px; border-radius:10px; cursor:pointer;
@@ -147,6 +161,7 @@ footer{margin-top:16px;font-size:11.5px;color:var(--mute);text-align:center;padd
   </header>
 
   <main class="wrap">
+    <div id="urgentBanner" class="banner" hidden></div>
     <div id="staleBanner" class="banner" hidden></div>
     <div id="stats" class="stats"></div>
     <div id="list"></div>
@@ -158,6 +173,7 @@ footer{margin-top:16px;font-size:11.5px;color:var(--mute);text-align:center;padd
     <button class="nav-btn" data-scope="life"><span class="nav-ico">🌤️</span><span>生活</span></button>
     <button class="nav-btn" data-scope="project"><span class="nav-ico">📌</span><span>项目</span></button>
     <button class="nav-btn" data-scope="world"><span class="nav-ico">🌍</span><span>世界</span></button>
+    <button class="nav-btn" data-scope="countdown"><span class="nav-ico">⏰</span><span>红线</span></button>
   </nav>
 </div>
 
@@ -225,13 +241,32 @@ footer{margin-top:16px;font-size:11.5px;color:var(--mute);text-align:center;padd
       }));
   }
 
+  function daysDiff(targetDateStr, todayStr){
+    const t1 = new Date(todayStr + 'T00:00:00+08:00').getTime();
+    const t2 = new Date(targetDateStr + 'T00:00:00+08:00').getTime();
+    return Math.round((t2 - t1) / 86400000);
+  }
+
   function render(){
     if (!DATA) return;
     const items = normalizeItems(DATA.items);
+    const milestones = (DATA.milestones || []).slice().sort((a,b) => String(a.date||'').localeCompare(String(b.date||'')));
     const today = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
     document.title = `每日情报 ${DATA.date || ''}`;
     document.getElementById('meta').textContent =
       `日期 ${DATA.date || '—'} · 更新 ${DATA.updated_at || '—'} · ${DATA.pages || ''}页 · 0-Token`;
+
+    // Top urgent countdown bar (shows nearest upcoming milestone <= 15 days)
+    const urgentEl = document.getElementById('urgentBanner');
+    const upcoming = milestones.map(m => ({...m, d: daysDiff(m.date, today)})).filter(m => m.d >= 0 && m.d <= 15);
+    if (upcoming.length) {
+      const top = upcoming[0];
+      const tag = top.d === 0 ? '今天到期' : `还剩 ${top.d} 天`;
+      urgentEl.textContent = `⏰ 近期红线：${top.title}（${top.date}，${tag}）` + (upcoming.length > 1 ? ` ｜ 近15天共 ${upcoming.length} 项` : '');
+      urgentEl.hidden = false;
+    } else {
+      urgentEl.hidden = true;
+    }
 
     const staleEl = document.getElementById('staleBanner');
     if (DATA.date && DATA.date !== today) {
@@ -242,6 +277,32 @@ footer{margin-top:16px;font-size:11.5px;color:var(--mute);text-align:center;padd
     }
 
     const statsEl = document.getElementById('stats');
+    const listEl = document.getElementById('list');
+    listEl.textContent = '';
+
+    // Countdown tab view
+    if (currentScope === 'countdown') {
+      statsEl.hidden = true;
+      if (!milestones.length) {
+        listEl.appendChild(el('div', 'empty', '暂未配置红线倒计时。'));
+        return;
+      }
+      milestones.forEach(m => {
+        const d = daysDiff(m.date, today);
+        const cls = d < 0 ? 'past' : (d <= 5 || m.priority === 'red' && d <= 14 ? 'urgent' : (d <= 15 ? 'soon' : ''));
+        const card = el('div', `cd-card ${cls}`);
+        const left = el('div');
+        left.appendChild(el('div', 'cd-title', m.title || ''));
+        left.appendChild(el('div', 'cd-sub', `${m.date} · ${m.dept || '总控'}${m.note ? ' · ' + m.note : ''}`));
+        const right = el('div', 'cd-days', d < 0 ? `已过${-d}天` : (d === 0 ? '今天!' : `剩 ${d} 天`));
+        card.appendChild(left);
+        card.appendChild(right);
+        listEl.appendChild(card);
+      });
+      return;
+    }
+
+    statsEl.hidden = false;
     statsEl.textContent = '';
     [['red','红·需行动'],['yellow','黄·知悉'],['gray','灰·背景']].forEach(([lv, label]) => {
       const cnt = items.filter(x => x._level === lv && (currentScope === 'all' || x._scope === currentScope)).length;
