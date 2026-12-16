@@ -313,8 +313,6 @@ footer{margin-top:16px;font-size:11.5px;color:var(--mute);text-align:center;padd
       statsEl.appendChild(box);
     });
 
-    const listEl = document.getElementById('list');
-    listEl.textContent = '';
     const order = {red:0, yellow:1, gray:2};
     const shown = items
       .filter(x => (currentScope === 'all' || x._scope === currentScope) && (currentLevel === 'all' || x._level === currentLevel))
